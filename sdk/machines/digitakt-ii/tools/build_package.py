@@ -97,7 +97,7 @@ def machine_image(folder, document, release):
         raise ValueError('A USB machine needs one player and one machine record.')
     player = players[0]
     number = player['type']
-    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic'}.get(number) != folder.name
+    if (type(number) is not int or {8: 'analog-drums', 9: 'elastic', 10: 'fm4'}.get(number) != folder.name
             or [c for c in document.get('claims', []) if c.startswith('machine:')] != ['machine:%d' % number]
             or document.get('derive') or document['contribute'][0]['to'] != 'core_machines'):
         raise ValueError('Player, machine type and claim must match.')

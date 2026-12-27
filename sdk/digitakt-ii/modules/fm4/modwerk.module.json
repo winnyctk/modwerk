@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 3,
+  "id": "fm4",
+  "name": "FM4",
+  "version": "0.1.5-experimental",
+  "machine": "digitakt-ii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "winnyctk",
+    "credits": [
+      "winnyctk"
+    ]
+  },
+  "maintainers": [
+    "winnyctk"
+  ],
+  "presentation": {
+    "label": "FM4",
+    "family": "FM synthesizer",
+    "summary": "A four-operator FM voice with eight routings.",
+    "overview": "Eight FM routings with decaying modulation. Private type 10 preview for emulator testing only.",
+    "highlights": [
+      "Stack, Pair, Fan and Fork algorithms",
+      "Independent modulation decay"
+    ],
+    "usage": [
+      "Start on Sub bass. Raise depth and lengthen decay to bring out the upper harmonics."
+    ]
+  },
+  "access": {
+    "location": "Local prototype in prototype/index.html",
+    "steps": [
+      "Open prototype/index.html in a browser.",
+      "Select Glass bell and hold A."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "TUNE",
+      "default": null,
+      "doc": "Transpose in semitones.",
+      "labels": null
+    },
+    {
+      "name": "ALGO",
+      "default": null,
+      "doc": "Choose one of four operator routings.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": null,
+      "doc": "Feed operator four back into itself.",
+      "labels": null
+    },
+    {
+      "name": "SAMP",
+      "default": null,
+      "doc": "Reserved for the base and unused by the synth.",
+      "labels": null
+    },
+    {
+      "name": "RATI",
+      "default": null,
+      "doc": "Set the modulator frequency multiplier.",
+      "labels": null
+    },
+    {
+      "name": "DPTH",
+      "default": null,
+      "doc": "Set initial modulation intensity.",
+      "labels": null
+    },
+    {
+      "name": "MDEC",
+      "default": null,
+      "doc": "Set modulation decay time in seconds.",
+      "labels": null
+    },
+    {
+      "name": "LEV",
+      "default": null,
+      "doc": "Trim the output level.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Requires the private FM4 preview base. Incompatible with Analog Drums kits. Untested on hardware."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [
+      "ev_draw"
+    ],
+    "claims": [
+      "machine:10"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.5-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Private loader admission and source-level numerical checks only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by winnyctk."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "FM4",
+      "alt": "Four linked FM operators",
+      "credit": "winnyctk",
+      "license": "GPL-3.0-or-later",
+      "source": "Original vector diagram by winnyctk."
+    }
+  ]
+}

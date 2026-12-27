@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Private machine loader. No package address is retained by the OS's knob tables.
  * A slot is named by the module id, never by an address supplied over USB.
- * The two fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
+ * The three fixed slots stand for SAMPLE. Keep kit numbers in sync with dt2-machine-slots.ts.
  */
 #include "machine-packages.h"
 #include "fx-packages.h"
@@ -10,6 +10,7 @@ struct slot { uint32_t id, type, start, bytes; };
 static const struct slot slots[DT2_USB_PLAYERS] = {
     {0x7ddd6c41u, 8, 0x200e0000u, 0x8000u},
     {0x98605138u, 9, 0x200e8000u, 0x9000u},
+    {0x8259a417u, 10, 0x200f1000u, 0x8000u},
 };
 struct labels {
     char name[16], brief[5], menu[16];
@@ -19,11 +20,17 @@ struct labels {
 _Static_assert(sizeof(struct labels) == 3984, "machine_labels in build_package.py");
 struct resident {
     struct dt2_machine record;
-    struct labels labels;
-    const char *names[DT2_MACHINE_KNOBS][129];
+
     void (*frame)(int16_t *, int);
     volatile uint32_t *views;
 };
+/* Preserve full tables for Analog Drums and Elastic. FM4 has four algorithm names. */
+static struct labels full[2];
+static const char *names[2][DT2_MACHINE_KNOBS][129];
+static struct {
+    char name[16], brief[5], menu[16];
+    struct { char name[16], label[5], values[4][6]; const char *names[5]; } knob[DT2_MACHINE_KNOBS];
+} fm4;
 static struct resident resident[DT2_USB_PLAYERS];
 extern const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT];
 
@@ -85,7 +92,7 @@ int dt2_player_admit(const struct runtime_dsp *to)
         int ended = !p->knob[k].name[0];
         for (unsigned i = 0; i < 128; ++i) {
             const char *v = p->knob[k].values[i];
-            if (!label(v, 6) || (ended && v[0])) return RUNTIME_MALFORMED;
+            if ((s->type == 10 && i >= 4 && v[0]) || !label(v, 6) || (ended && v[0])) return RUNTIME_MALFORMED;
             if (!v[0]) ended = 1;
         }
     }
@@ -97,7 +104,7 @@ static int ready(unsigned i) { return !!(dt2_fx_ready & (1u << (DT2_FX_SLOTS + i
  * select an unacknowledged player. As on kit load, use SAMPLE if absent. */
 unsigned dt2_player_wire_type(unsigned type)
 {
-    if (type >= 8 && type <= 9 && !ready(type - 8)) return 0;
+    if (type >= 8 && type < 8 + DT2_USB_PLAYERS && !ready(type - 8)) return 0;
     return type;
 }
 
@@ -119,22 +126,38 @@ const uint8_t *dt2_player_switch(unsigned i, const struct runtime_dsp *to, uint3
     if (!to->present) return 0;
     const uint8_t *f = to->image + to->image_bytes - 24u;
     const uint8_t *engine = f - slots[i].bytes;
-    const uint8_t *src = engine - sizeof(r->labels);
-    for (unsigned j = 0; j < sizeof(r->labels); ++j) ((uint8_t *)&r->labels)[j] = src[j];
+    const struct labels *src = (const struct labels *)(engine - sizeof(struct labels));
     r->record.type = slots[i].type;
     r->record.stands_for = 0;
-    r->record.strings[0] = r->labels.name;
-    r->record.strings[1] = r->labels.brief;
-    r->record.strings[2] = r->labels.menu[0] ? r->labels.menu : 0;
+    /* All UI strings must survive unloading the package. */
+    char *name = i == 2 ? fm4.name : full[i].name;
+    char *brief = i == 2 ? fm4.brief : full[i].brief;
+    char *menu = i == 2 ? fm4.menu : full[i].menu;
+    for (unsigned j = 0; j < 16; ++j) {
+        name[j] = src->name[j];
+        menu[j] = src->menu[j];
+    }
+    for (unsigned j = 0; j < 5; ++j) brief[j] = src->brief[j];
+    r->record.strings[0] = name;
+    r->record.strings[1] = brief;
+    r->record.strings[2] = menu[0] ? menu : 0;
     for (unsigned k = 0; k < DT2_MACHINE_KNOBS; ++k) {
         struct dt2_machine_knob *knob = r->record.knobs + k;
-        knob->name = r->labels.knob[k].name[0] ? r->labels.knob[k].name : 0;
-        knob->label = r->labels.knob[k].label[0] ? r->labels.knob[k].label : 0;
-        for (unsigned j = 0; j < 128; ++j) {
-            const char *v = r->labels.knob[k].values[j];
-            r->names[k][j] = *v ? v : 0;
+        char *n = i == 2 ? fm4.knob[k].name : full[i].knob[k].name;
+        char *l = i == 2 ? fm4.knob[k].label : full[i].knob[k].label;
+        char (*v)[6] = i == 2 ? fm4.knob[k].values : full[i].knob[k].values;
+        const char **table = i == 2 ? fm4.knob[k].names : names[i][k];
+        unsigned count = i == 2 ? 4 : 128;
+        for (unsigned j = 0; j < 16; ++j) n[j] = src->knob[k].name[j];
+        for (unsigned j = 0; j < 5; ++j) l[j] = src->knob[k].label[j];
+        knob->name = n[0] ? n : 0;
+        knob->label = l[0] ? l : 0;
+        for (unsigned j = 0; j < count; ++j) {
+            for (unsigned h = 0; h < 6; ++h) v[j][h] = src->knob[k].values[j][h];
+            table[j] = v[j][0] ? v[j] : 0;
         }
-        knob->values = r->names[k][0] ? r->names[k] : 0;
+        table[count] = 0;
+        knob->values = table[0] ? table : 0;
     }
     if (read32(f + 16)) r->frame = (void (*)(int16_t *, int))(uintptr_t)(to->image + read32(f + 16));
     r->views = (volatile uint32_t *)(uintptr_t)(to->image + read32(f + 20));
@@ -177,6 +200,7 @@ const struct dt2_machine *dt2_player_record(uint32_t type)
     static const struct dt2_machine empty[DT2_USB_PLAYERS] = {
         { .type = 8, .stands_for = 0, .strings = {"USB 8 EMPTY", "----", 0} },
         { .type = 9, .stands_for = 0, .strings = {"USB 9 EMPTY", "----", 0} },
+        { .type = 10, .stands_for = 0, .strings = {"USB 10 EMPTY", "----", 0} },
     };
     for (unsigned i = 0; i < DT2_USB_PLAYERS; ++i)
         if (slots[i].type == type) return ready(i) ? &resident[i].record : &empty[i];

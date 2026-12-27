@@ -14,7 +14,7 @@ TOOL = ROOT / 'sdk/machines/digitakt-ii/tools/build_package.py'
 
 @unittest.skipUnless(all(shutil.which(x) for x in ('node', 'cc', 'm68k-elf-gcc')), 'needs Node and ColdFire tools')
 class MachinePackages(unittest.TestCase):
-    def test_both_slots_with_the_real_loader(self):
+    def test_three_slots_with_the_real_loader(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             driver = folder / 'machine'
@@ -22,7 +22,7 @@ class MachinePackages(unittest.TestCase):
                             '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader', '-Isdk/runtime/upload',
                             'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c',
                             'sdk/tests/dt2_machine_packages_host.c', '-o', driver], cwd=ROOT, check=True)
-            for name, kind, start in [('elastic', 9, 0x200e8000), ('analog-drums', 8, 0x200e0000)]:
+            for name, kind, start in [('elastic', 9, 0x200e8000), ('analog-drums', 8, 0x200e0000), ('fm4', 10, 0x200f1000)]:
                 source = folder / name
                 (source / 'src').mkdir(parents=True)
                 (source / 'modwerk.module.json').write_text(json.dumps(dict(

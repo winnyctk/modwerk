@@ -131,7 +131,17 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int 
      * C | E << 16. */
     for (unsigned int track = 0; track < TRACKS; ++track) {
         const volatile uint16_t *const target = KNOB_TARGETS + KNOB_VALUES * track;
-        put(tail, DT2_MACHINE_WIRE + 35 + track, (uint32_t)target[KNOB_C] | (uint32_t)target[KNOB_E] << 16);
+        uint32_t controls = (uint32_t)target[KNOB_C] | (uint32_t)target[KNOB_E] << 16;
+#ifdef MODWERK_MACHINE_PACKAGES
+        /* Private FM4: four seven-bit targets and two play-mode bits. */
+        if (machine_type(sounds, core_voice_lead(track)) == 10u) {
+            controls = ((target[26] >> 8) & 3u);
+            const unsigned slots[] = {27,31,32,33};
+            for (unsigned j=0;j<4;j++)
+                controls |= ((target[slots[j]] >> 8) & 127u) << (2 + 7*j);
+        }
+#endif
+        put(tail, DT2_MACHINE_WIRE + 35 + track, controls);
     }
     /* The machine view the sound chip's receiver put in the last reply (words 600-631): the reply arrives as 16-bit
      * units, each sound-chip word low half first. */

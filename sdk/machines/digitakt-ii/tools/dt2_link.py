@@ -446,7 +446,7 @@ def installed(port):
 
 
 def wait_ready(port, activating=False, machine=False):
-    """Wait for the sound chip, including the two development machine slots.
+    """Wait for the sound chip, including the three development machine slots.
     Word 21 returns from D to E on the last acknowledgement. Word 22 is
     just a send cursor, even when it reports the complete byte count.
     """
@@ -458,9 +458,9 @@ def wait_ready(port, activating=False, machine=False):
         state = get32(ident, 90)
         fx = get32(ident, 100) if len(ident) >= 105 else 0
         if fx >> 28 == 0xd:
-            if fx & 0x0ffffffc:
+            if fx & 0x0ffffff8:
                 sys.exit('the sound chip could not load a machine')
-            if not (fx & 3):
+            if not (fx & 7):
                 sys.exit('missing machine acknowledgement')
             time.sleep(0.1)
             continue

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_draw",
+      "fn": "fm4_draw",
+      "order": 50
+    },
+    {
+      "event": "ev_enc",
+      "fn": "fm4_enc",
+      "order": 50
+    },
+    {
+      "event": "ev_frame_params",
+      "fn": "fm4_frame",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "fm4_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:fm4_machine",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:10"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.17": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  },
+  "sharc": {
+    "source": "src/player.sharc",
+    "players": [
+      {
+        "type": 10,
+        "entry": "fm4_play"
+      }
+    ]
+  }
+}

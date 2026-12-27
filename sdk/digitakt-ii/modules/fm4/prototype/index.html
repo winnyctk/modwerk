@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FM4 · Voice lab</title>
+<style>
+*{box-sizing:border-box}body{background:#121516;color:#f5f2e7;font:16px system-ui;margin:auto;max-width:880px;padding:5vw 4vw}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:62px;letter-spacing:-4px;margin:0}small,label,output{font:13px monospace;letter-spacing:1px}small,output{color:#ffb56a}button,select{font:bold 15px system-ui;background:#363a39;color:inherit;padding:14px;border:0;border-radius:6px;cursor:pointer;touch-action:none}button.active,button:active{background:#ffad5c;color:#151719}section{margin:24px 0}section button{flex:1;white-space:nowrap}article{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;background:#222727;padding:24px;border-radius:12px}output{float:right}input,select{display:block;width:100%;margin:12px 0 0;accent-color:#ffb56a}input{height:28px}label{min-width:0}#keys{display:flex;gap:4px}#keys button{background:ivory;color:black;min-width:0;flex:1;height:114px;padding:65px 0 5px}#keys .black{background:#343738;color:white}#keys .active{background:#ffad5c;color:black}footer,p{color:#b6bfbb;font-size:14px}canvas{width:100%;height:75px;background:#101313;border-radius:6px} @media(max-width:500px){article{padding:14px;gap:12px}label,output{font-size:11px}}
+</style>
+<header><h1>FM4</h1><small>WINNYCTK / 01<br>FOUR OPERATOR FM</small></header>
+<canvas width="900" height="100"></canvas>
+<section id="presets"></section>
+<article><label>B · ROUTING<select id="algo"><option>Stack</option><option>Pair</option><option>Fan</option><option>Fork</option></select></label></article>
+<section><button id="down">− Octave</button><small id="range"></small><button id="up">+ Octave</button></section>
+<div id="keys"></div>
+<p>Hold a key to play. Try A W S E D F T G Y H U J K on your keyboard. Start with low volume.</p>
+<footer>Local sound prototype · No USB connection <button id="stop">Silence</button></footer>
+<script src="voice.js"></script>
+<script>
+const $=s=>document.querySelector(s),layout='awse dftgyhujk'.replace(' ',''),keys=[],p={};
+let ctx,processor,v,tail,held=-1,oct=3,fade=0,active=0;
+const fields=[['fb','C · FEEDBACK',0,1.8],['ratio','E · RATIO',.25,8],['depth','F · DEPTH',0,7],['decay','G · DECAY',.02,3],['tune','A · TUNE',-12,12],['level','H · LEVEL',0,1]];
+for(const [id,title,min,max] of fields){
+ const l=document.createElement('label');l.innerHTML=title+'<output></output><input aria-label="'+title+'" type="range" min="'+min+'" max="'+max+'" step="'+(id==='tune'?1:.01)+'">';
+ $('article').append(l);const el=l.querySelector('input');el.id=id;
+ el.oninput=()=>{p[id]=+el.value;l.querySelector('output').value=el.value+(id==='decay'?'s':'')};
+}
+$('#algo').onchange=e=>p.algo=e.target.selectedIndex;
+function patch(i){active=i;Object.assign(p,patches[i]);$('#algo').selectedIndex=p.algo;
+ for(const [id] of fields){const el=$('#'+id);el.value=p[id];el.oninput()}
+ Array.from($('#presets').children).forEach((b,j)=>b.classList.toggle('active',i===j))}
+patches.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>patch(i);$('#presets').append(b)});patch(0);
+const screen=$('canvas').getContext('2d');
+function plot(x){screen.clearRect(0,0,900,100);screen.strokeStyle='#ffae63';screen.lineWidth=2;screen.beginPath();for(let i=0;i<900;i++)screen.lineTo(i,50-100*(x[i]||0));screen.stroke()}plot([]);
+function release(i=held){if(i!==held)return;keys[i]?.classList.remove('active');held=-1}
+function play(i){
+ if(!ctx){ctx=new AudioContext();processor=ctx.createScriptProcessor(1024,0,1);
+ const tmp=new Float32Array(1024);
+ processor.onaudioprocess=e=>{const x=e.outputBuffer.getChannelData(0);x.fill(0);if(v){v(x,p,held>=0);if(tail){tail(tmp,p,false);for(let n=0;n<256;n++)x[n]+=tmp[n]*(1-n/256);tail=null}if(held<0&&++fade>ctx.sampleRate*.55/1024)v=null;plot(x)}};
+ processor.connect(ctx.destination)}
+ ctx.resume();release();held=i;keys[i].classList.add('active');tail=v;fade=0;v=fm4Voice(ctx.sampleRate,(oct+1)*12+i)
+}
+Array.from(layout).forEach((k,i)=>{const b=document.createElement('button');keys.push(b);b.textContent=k.toUpperCase();if([1,3,6,8,10].includes(i))b.className='black';b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);play(i)};b.onlostpointercapture=()=>release(i);$('#keys').append(b)});
+onkeydown=e=>{const i=layout.indexOf(e.key.toLowerCase());if(i>=0&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey)play(i)};
+onkeyup=e=>release(layout.indexOf(e.key.toLowerCase()));onblur=()=>release();
+function shift(d){oct=Math.min(5,Math.max(1,oct+d));$('#range').textContent='C'+oct+' — C'+(oct+1)}
+$('#up').onclick=()=>shift(1);$('#down').onclick=()=>shift(-1);shift(0);$('#stop').onclick=()=>{release();v=tail=null;plot([])}
+</script>

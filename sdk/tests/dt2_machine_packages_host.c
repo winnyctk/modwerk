@@ -10,7 +10,7 @@ const struct dt2_fx *const core_fx[DT2_FX_COUNT] = {0};
 const uint32_t dt2_fx_ids[DT2_FX_SLOTS] = {0};
 const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT] = {0};
 volatile uint32_t core_machine_sample_views;
-void core_machine_forget_knobs(uint32_t type) { assert(type == 8 || type == 9); }
+void core_machine_forget_knobs(uint32_t type) { assert(type >= 8 && type <= 10); }
 uint32_t modwerk_machine_mask(void) { return 0; }
 void modwerk_machine_unmask(uint32_t s) { (void)s; }
 
@@ -46,10 +46,10 @@ int main(int argc, char **argv)
     assert(length > 4008 && length < size - 96u);
     const uint8_t *image = bytes + 96;
     const unsigned type = word(image + length - 20);
-    assert(type == 8 || type == 9);
+    assert(type >= 8 && type <= 10);
     const unsigned slot = type - 8, index = DT2_FX_SLOTS + slot;
-    const unsigned n = slot ? 0x9000u : 0x8000u;
-    const unsigned start = slot ? 0xc3000u : 0xbb000u;
+    const unsigned n = slot == 1 ? 0x9000u : 0x8000u;
+    const unsigned start = slot == 2 ? 0xcc000u : slot ? 0xc3000u : 0xbb000u;
     const uint8_t *engine = image + length - n - 24;
     uint16_t h[8] = {0};
     uint32_t p[16], retry[16];
